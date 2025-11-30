@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import json
+import logging
 
 from core import feconf
 from core.controllers import acl_decorators, base
@@ -307,11 +308,21 @@ class DeferredTasksHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
         cloud_task_model_id = payload['cloud_task_model_id']
         cloud_task_run_domain_instance = (
-            taskqueue_services.get_cloud_task_run_by_model_id(
-                cloud_task_model_id
-            )
-        )
-        assert cloud_task_run_domain_instance is not None
+    taskqueue_services.get_cloud_task_run_by_model_id(
+        cloud_task_model_id
+    )
+)
+if cloud_task_run_domain_instance is None:
+    logging.error(
+        "Failed to find cloud_task_run_domain_instance for ID: %s. Payload: %s",
+        cloud_task_model_id, payload
+    )
+    raise Exception(
+        "No cloud_task_run_domain_instance found for ID: %s. "
+        "Verify task queue data integrity and creation/cleanup logic."
+        % cloud_task_model_id
+    )
+
         cloud_task_run_domain_instance.latest_job_state = 'RUNNING'
 
         try:
